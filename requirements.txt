@@ -1,0 +1,11 @@
+numpy
+pandas
+
+pypandoc
+
+scikit-learn
+networkx
+
+sympy
+lmfit
+
