@@ -89,6 +89,9 @@ class Model:
 
 		# all done, so we be inited
 		self.inited = True
+  
+		#Adding statistical_score parameter
+		self.statistical_score = None
 
 
 	def __hash__(self):
@@ -97,13 +100,33 @@ class Model:
 	def __cmp__(self, other):
 		return cmp(self.id, other.id)
 
+
 	def __str__(self):
+
 		if self.pretty is None:
 			self.pretty_expr()
-		fs = "{:5d}  {:5d}  {:5d}    {:2d}   {:2d}   {:2d}   {:2d}  {:15.6f}  {:10.6f}  {:10.6f}  {:15.6f}  {:15.6f}  {:15.6f} |  {:s}"
-		return fs.format(self.id, self.iter_id, self.parent_id, self.size(), self.psz, self.jsz, self.jpsz,
-			self.score,self.r2,self.evar,self.aic,self.bic,self.redchi,
-			self.pretty)
+
+		def fmt_num(val, spec):
+			return f"{val:{spec}}" if val is not None else "None".rjust(int(spec.split('.')[0]))
+
+		return (
+			f"{fmt_num(self.id, '5d')}  "
+			f"{fmt_num(self.iter_id, '5d')}  "
+			f"{fmt_num(self.parent_id, '5d')}    "
+			f"{fmt_num(self.size(), '2d')}   "
+			f"{fmt_num(self.psz, '2d')}   "
+			f"{fmt_num(self.jsz, '2d')}   "
+			f"{fmt_num(self.jpsz, '2d')}  "
+			f"{fmt_num(self.score, '15.6f')}  "
+			f"{fmt_num(self.r2, '10.6f')}  "
+			f"{fmt_num(self.evar, '10.6f')}  "
+			f"{fmt_num(self.aic, '15.6f')}  "
+			f"{fmt_num(self.bic, '15.6f')}  "
+			f"{fmt_num(self.statistical_score, '15.6f')}  "
+			f"{fmt_num(self.redchi, '15.6f')} |  "
+			f"{str(self.pretty)}"  # str() garantisce che funzioni anche se non è già una stringa
+		)
+
 
 	def print_columns(self):
 		cols =  "      id    iid    pid    sz  psz  jsz  jpsz          "

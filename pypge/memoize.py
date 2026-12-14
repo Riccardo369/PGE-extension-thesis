@@ -1,6 +1,7 @@
 from __future__ import print_function
 
 import sympy
+from sympy.core import numbers
 sympy.init_printing(use_unicode=True)
 
 
@@ -74,7 +75,7 @@ class Mapper:
 			# Variable 'X_#': 5
 			# Derivative 'dX_#': 6
 
-			sympy.numbers.NegativeOne: -1,
+			numbers.NegativeOne: -1,
 
 
 			## the Node types
@@ -108,10 +109,10 @@ class Mapper:
 		if e is sympy.Symbol:
 			return self.map_symbol(expr), None
 
-		if e is sympy.Integer or e is sympy.numbers.Zero or e is sympy.numbers.One or e is sympy.numbers.Half:
+		if e is sympy.Integer or e is numbers.Zero or e is numbers.One or e is numbers.Half:
 			return [2, int(expr.evalf(0))], None
 
-		if e is sympy.Float or e is sympy.numbers.Pi:
+		if e is sympy.Float or e is numbers.Pi:
 			return [2], [expr.evalf(8)]
 		
 		ii = [self.map[e]]

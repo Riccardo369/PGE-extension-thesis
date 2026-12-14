@@ -7,6 +7,8 @@ import numpy as np
 from lmfit import minimize, Parameters, fit_report
 from sklearn import metrics
 
+from sympy.core import numbers
+
 
 def Fit(modl, xs, X_train, Y_train, MAXFEV=100):
 	expr = modl.expr
@@ -23,7 +25,7 @@ def Fit(modl, xs, X_train, Y_train, MAXFEV=100):
 			y_pred = []
 			for i, jeqn in enumerate(modl.jac):
 
-				if jeqn is sympy.numbers.One or jeqn == 1:
+				if jeqn is numbers.One or jeqn == 1:
 					y_pred.append(ONES)
 				
 				elif jeqn in modl.cs:

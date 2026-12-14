@@ -1,4 +1,6 @@
-from sympy import preorder_traversal, numbers, Symbol
+from sympy import preorder_traversal, Symbol
+from sympy.core import numbers
+
 import sympy
 
 C = Symbol("C")
@@ -9,6 +11,7 @@ C = Symbol("C")
 #  the model attributes and the (sub)expressions recursively
 
 
+#Filtra e mantiene tutti i modelli il quale la propria espressione non ha nessun nodo che soddisfa nessun filtro
 def filter_models(models, filters):
 	ret = []
 	for modl in models:
@@ -16,12 +19,16 @@ def filter_models(models, filters):
 			ret.append(modl)
 	return ret
 
+#Se almeno un nodo dell' albero di expr soddisfa almeno un filtro, la funzione ridà True, altrimenti False
 def filter_model(modl, expr, filters):
 	for e in preorder_traversal(expr):
 		for f in filters:
 			if f(modl, e):
 				return True
 	return False
+
+
+
 
 
 def filter_just_C(modl,expr):

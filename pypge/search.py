@@ -437,7 +437,8 @@ class PGE:
 		if self.peek_npts == 0:
 			to_eval = to_peek
 		else:
-			self.eval_models(to_peek, peek=True)
+      
+			self.eval_models(to_peek, peek=True) #Constant optimization + evaluation
 			pfunc("peeking", len(to_peek), lognames=["stdout","main"])
 
 			self.peek_push_models(to_peek)
@@ -447,8 +448,7 @@ class PGE:
 			to_eval = self.peek_pop() + self.peek_pop() # twice the first time
 			pfunc("peek popping", fromlen, numto=len(to_eval), lognames=["stdout","main"])
 
-
-		self.eval_models(to_eval)
+		self.eval_models(to_eval) #Constant optimization + evaluation
 		pfunc("evaling", len(to_eval), lognames=["stdout","main"])
 
 		# after fully eval'd, push to final_paretos
@@ -514,23 +514,30 @@ class PGE:
 
 				if len(prev) > 0:
 					self.heap_push(nsga2_list, prev)
+     
+				#CHECKPOINT: estrazioni dei candidati da estendere
 
 				fromlen = len(nsga2_list)
 				curr, nsga2_list = self.heap_pop(nsga2_list, pop_count, self.fitness_calc)
 				popd.extend(curr)
 				pfunc("heap " + str(i) + " popping", fromlen, numto=len(curr), lognames=["stdout","main"])
-
+    
+				#CHECKPOINT: estensioni dei candidati da estendere
+    
 				expand_tmp = self.expand_models(curr, grower)
 				pfunc("popped => expanded", len(curr), numto=len(expand_tmp), lognames=["stdout","main"])
 				expanded.extend(expand_tmp)
-
+    
 				self.multi_expanders[i]['nsga2_list'] = nsga2_list
 				prev = curr
 
 
 			self.assign_iter_id(expanded)
+   
 			# pfunc("popped => expanded", len(popd), numto=len(expanded), lognames=["stdout","main"])
-
+   
+   			#CHECKPOINT: la lista "expanded" contiene estensioni delle expressioni con costanti fissate, ma con valori già prestabiliti
+      
 
 			# filter and memoize expanded models
 			to_memo = self.filter_models(expanded)			
@@ -556,14 +563,22 @@ class PGE:
 			# pass along the unique expressions, plus the algebrad offspring unique
 			to_peek = to_alge + to_peek
 			pfunc("total for fitting", len(to_peek), lognames=["stdout","main"])
+   
+			#CHECKPOINT: la lista "to_peek" contiene contiene le expressioni da ottimizzare e valutare, filtrando quelle non valide
+   
+   
+			#METTERE QUI IL TERZO CAMPO (PERCHè SI TIENE CONTO SOLO DI QUELLE FILTRATE GIà)
 
+			
+   
+			#START WITH CONSTANT OPTIMIZATION (+ EVALUATION)
 
 			to_eval = []
 			if self.peek_npts == 0:
 				to_eval = to_peek
 			else:
 				# peek evaluate the unique models
-				self.eval_models(to_peek, peek=True)
+				self.eval_models(to_peek, peek=True) #Constant optimization + evaluation
 				pfunc("peeking", len(to_peek), lognames=["stdout","main"])
 
 				# push the peek'd models
@@ -576,7 +591,7 @@ class PGE:
 				pfunc("peek popping", fromlen, numto=len(to_eval), lognames=["stdout","main"])
 
 			# fully fit and evaluate these models
-			self.eval_models(to_eval)
+			self.eval_models(to_eval) #Constant optimization + evaluation
 			pfunc("evaling", len(to_eval), lognames=["stdout","main"])
 
 			# after fully eval'd, push to final_paretos
@@ -999,7 +1014,7 @@ class PGE:
 
 		return selected
 
-
+	#Qui dentro, dentro eval_models_local, si usa una funzione di evaluate (dove avviene la vera ottimizzazione di costanti)
 	def eval_models(self, models, peek=False, progress=True):
 
 		if self.remote_eval == True:

@@ -12,6 +12,7 @@ from itertools import (
 from pypge import filters
 from pypge import model
 
+
 BASIC_BASE = [sympy.exp, sympy.cos, sympy.sin]
 BASIC_MISC = [sympy.Abs, sympy.sqrt, sympy.log, sympy.exp]
 BASIC_TRIG = [sympy.cos, sympy.sin, sympy.tan]
@@ -19,35 +20,102 @@ HYPER_TRIG = [sympy.cosh, sympy.sinh, sympy.tanh]
 
 C = sympy.symbols('C')
 
+
+
 def map_names_to_funcs(names):
-	funcs = []
-	for name in names:
+    
+    oper_dict = {
+        "sqrt": sympy.sqrt,
+        "abs":  sympy.Abs,
+        "sin":  sympy.sin,
+        "cos":  sympy.cos,
+        "tan":  sympy.tan,
+        "exp":  sympy.exp,
+        "log":  sympy.log,
+        "sinh": sympy.sinh,
+        "cosh": sympy.cosh,
+        "tanh": sympy.tanh,
+    }
 
-		if name == "sqrt":
-			func.append(sympy.sqrt)
-		elif name == "abs":
-			funcs.append(sympy.Abs)
-		elif name == "sin":
-			funcs.append(sympy.sin)
-		elif name == "cos":
-			funcs.append(sympy.cos)
-		elif name == "tan":
-			funcs.append(sympy.tan)
-		elif name == "exp":
-			funcs.append(sympy.exp)
-		elif name == "log":
-			funcs.append(sympy.log)
-		elif name == "sinh":
-			funcs.append(sympy.sinh)
-		elif name == "cosh":
-			funcs.append(sympy.cosh)
-		elif name == "tanh":
-			funcs.append(sympy.tanh)
+    funcs = []
 
-		else:
-			raise Exception("Unknown function name: " + name)
+    for name in names:
+        
+        if name in oper_dict: funcs.append(oper_dict[name])
+            
+        #if name ==   "sqrt": funcs.append(sympy.sqrt)
+		#elif name == "abs":  funcs.append(sympy.Abs) 
+		#elif name == "sin":  funcs.append(sympy.sin) 
+		#elif name == "cos":  funcs.append(sympy.cos) 
+		#elif name == "tan":  funcs.append(sympy.tan) 
+		#elif name == "exp":  funcs.append(sympy.exp) 
+		#elif name == "log":  funcs.append(sympy.log) 
+		#elif name == "sinh": funcs.append(sympy.sinh)
+		#elif name == "cosh": funcs.append(sympy.cosh)
+		#elif name == "tanh": funcs.append(sympy.tanh)
+            
+        else: raise ValueError(f"Unknown function name: {name}")
 
-	return funcs
+    return funcs
+
+
+
+
+#COSA SONO? Perchè a quanto pare sono le basi per le sostituzioni delle operazioni di sostituzione aggiunta:
+  
+#BASI usate da _var_sub:
+#var_sub_terms
+#var_sub_dep_terms
+#var_sub_lim_terms
+#var_sub_dep_lim_terms
+
+#Derivano da:
+
+#wout_c_xs2_muls
+#wout_c_xs3_muls
+#wout_c_func_exprs
+#add_terms
+
+#------------------------------------------------------
+
+#BASI usate da _add_extend:
+#add_extend_terms
+#add_extend_lim_terms
+
+#Derivano da:
+
+#with_c_xs1_muls
+#with_c_func_exprs
+#with_c_xs2_muls
+#cross
+
+#------------------------------------------------------
+
+#BASI usate da _mul_extend / _add_extend_top_level:
+#mul_extend_terms
+#mul_extend_lim_terms
+
+#Derivano da:
+
+#wout_c_xs1_muls
+#wout_c_func_exprs
+#wout_c_xs2_muls
+#cross
+
+#------------------------------------------------------
+
+#wout_c_xs1_muls
+#wout_c_xs2_muls
+#wout_c_xs3_muls
+#wout_c_func_exprs
+#with_c_xs1_muls
+#with_c_xs2_muls
+#with_c_func_exprs
+
+#add_terms
+#cross
+
+
 
 
 class Grower:
@@ -207,11 +275,18 @@ class Grower:
 		for m in models:
 			m.gen_relation = "first_gen"
 			m.parent_id = -1
+			m.statistical_score = 1        #Set statistical score = 1 for each start expression
 
 		return models
 
 
-
+ 
+	#add_extend_terms
+	#add_extend_lim_terms
+ 
+	#mul_extend_terms
+	#mul_extend_lim_terms
+ 
 
 	def init_var_subs(self):
 
@@ -244,6 +319,8 @@ class Grower:
 
 
 	def init_add_extends(self):
+     
+     
 
 		if self.adds_level == "low":
 			self.add_extend_lim_terms = self.with_c_xs1_muls
@@ -262,6 +339,7 @@ class Grower:
 		self.add_extend_lim_terms = self._uniquify(self.add_extend_lim_terms)
 
 	def init_mul_extends(self):
+     
 
 		if self.muls_level == "low":
 			self.mul_extend_lim_terms = self.wout_c_xs1_muls
@@ -283,29 +361,56 @@ class Grower:
 
 
 	def grow(self, M):
+    
 
-		var_expands = self._var_sub(M.orig)
-		add_expands = self._add_extend(M.orig)
-		mul_expands = self._mul_extend(M.orig)
+		#Aggiungere i coefficienti statistici (con coppie (expr - statistical score)). DA CAPIRE COME FUNZIONANO
+		#Tutte e 3 sono ricorsive
+		#Partono da più sostituzioni, poi a ritroso, aggiungono tutte le diramazioni che provengono da quelle sostituzioni / aggiunte
+		var_expands = self._var_sub(M.orig)    #Sostituisce sulle variabili foglie
+		add_expands = self._add_extend(M.orig) #Aggiunge alle catene di Add
+		mul_expands = self._mul_extend(M.orig) #Aggiunge alle catene di Mul
 
+
+		#Add or delete the C constant
+		#Passare su questi modelli l' espressione e statistical score (fare copia ed incolla dello statistical score)
 		var_expands_C = [ self._toggle_plus_C(e) for e in var_expands ]
 		add_expands_C = [ self._toggle_plus_C(e) for e in add_expands ]
 		mul_expands_C = [ self._toggle_plus_C(e) for e in mul_expands ]
 
+
+		#Delete the duplicate expressions
 		var_expands = self._uniquify(var_expands + var_expands_C)
 		add_expands = self._uniquify(add_expands + add_expands_C)
 		mul_expands = self._uniquify(mul_expands + mul_expands_C)
+
 		
+		#Per ogni espressione che ha un Add come radice, si estrae e calcola dei nuovi termini, poi ogni termine lo aggiunge all add che si trova già alla radice
+		#è più facile fare un chatterjee tra ogni termine da aggiungere e il vettore atteso del nuovo slot
 		add_biggers = []
 		if self.add_xtop:
+			
+			#Aggiungere i coefficienti statistici (con coppie (expr - statistical score))
 			add_biggers = self._add_extend_top_level(M.orig)
+
+			#Passare su questi modelli l' espressione e statistical score (fare copia ed incolla dello statistical score)
 			add_biggers_C = [ self._toggle_plus_C(e) for e in add_biggers ]
 			add_biggers = self._uniquify(add_biggers + add_biggers_C)
 
+
+		#Remove each children (of Add chain) at a time. Qui, bisogna capire come fare il coefficiente statistico, perchè stiamo togliendo, non stiamo nè sostituendo,
+		#e nè aggiungendo un termine. C'è bisogno di un coefficiente statistico che ti dica: quanto sia conveniente togliere un figlio.
+		#Conviene fare chatterjee, ma capire come farlo (magari facendo il valore atteso dello slot vuoto, e quello del nuovo elemento ma con segno invertito?).
+		#Per le sostituzioni, si può fare la differenza tra quello vecchio e quello nuovo, quella differenza metterla in negativo, e fare chatterjee tra quella ed 
+		#il vettore atteso del nuovo slot.
+		#Fa da solo la ricorsione sugl' alberi.
+	
 		shrunk = []
 		if self.shrinker:
 			shrunk = self._shrinker(M.orig)
 
+
+		#I MODELLI VENGONO DICHIARATI SOLO QUI, PRIMA SONO TUTTE ESPRESSIONI SYMPY LIBERE
+		
 		var_models = [model.Model(e, p_id=M.id, reln="var_xpnd") for e in var_expands if e != C]
 		big_models = [model.Model(e, p_id=M.id, reln="add_bigr") for e in add_biggers if e != C]
 		add_models = [model.Model(e, p_id=M.id, reln="add_xpnd") for e in add_expands if e != C]
@@ -316,66 +421,92 @@ class Grower:
 		return models
 
 
+
+
+
 	def _var_sub(self, expr, limit_sub=False, depth=1):
+     
 		new_exprs = []
+  
 		# only worry about non-atoms, cause we have to replace args
 		if not expr.is_Atom:
+      
 			# make a list of args to this non-atom
 			# each member of the list is the original expr's args with one substitution made
 			args_sets = []
+   
 			for i,e in enumerate(expr.args):
+       
 				# if the current arg is also a non-atom, then recursion!
 				if not e.is_Atom:
+        
 					## check to see if we are in some function besides ADD or MUL
 					## if so, limit what we substitute
 					lim_sub = limit_sub or not (e.is_Add or e.is_Mul)
+     
 					# for each expr returned, we need to clone the current args
 					# and make the substitution, sorta like flattening?
 					ee = self._var_sub(e, lim_sub, depth=depth+1)
+
 					if len(ee) > 0:
+         
 						# We made a substitution(s) on a variable down this branch!!
 						print(len(expr.args))
 						args_map = set(expr.args)
+
+						#fare le copie dove si sostituisce il figlio e (nella posizione i) con ogni estensione
+						#Essendo che da giù porta delle modifiche, fare la sostituzione con le modifiche da sotto, è anch' essa una modifica.
 						for vs in ee:
-							if self.grow_filter == True and expr.is_Add and vs in args_map:
-								continue
+          
+							if self.grow_filter == True and expr.is_Add and vs in args_map: continue
+       
 							# clone current args
 							cloned_args = list(expr.args)
+
 							# replace this term in each
 							cloned_args[i] = vs
+
 							# append to the args_sets
 							args_sets.append(cloned_args)
 
+				#If e is a variable
 				elif e in self.xs:
+        
 					## Lets make a variable substitution !!
 					## First, whats the context? what are we going to substitute?
 					sub_terms = None
-					if depth >= self.limiting_depth:
-						sub_terms = self.var_sub_dep_terms
-					else:
-						sub_terms = self.var_sub_terms
+     
+		 
+					if depth >= self.limiting_depth:     sub_terms = self.var_sub_dep_terms
+					else:                                sub_terms = self.var_sub_terms
+     
 					if limit_sub:
-						if depth >= self.limiting_depth:
-							sub_terms = self.var_sub_dep_lim_terms
-						else:
-							sub_terms = self.var_sub_lim_terms
+						if depth >= self.limiting_depth: sub_terms = self.var_sub_dep_lim_terms
+						else:                            sub_terms = self.var_sub_lim_terms
 
 					# loop over sub_terms, subing for and create new arg sets
+     
+					#Per ogni sostituzione di vs nella posizione di e, bisogna CALCOLARE COEFFICIENTE STATISTICO.
 					for vs in sub_terms:
+         
 						# if self.grow_filter == True and expr.is_Add and vs in expr.args:
 						# 	continue
 						# clone current args
 						cloned_args = list(expr.args)
+      
 						# replace this term in each
 						cloned_args[i] = vs
+      
 						# append to the args_sets
 						args_sets.append(cloned_args)
+      
 				else:
 					# we don't have to do anything, probably?
 					# coefficients?
 					pass
 
 			# finally, create all of the clones at the current level of recursion
+			#Qua, aggiungere anche i coefficienti statistici appena calcolati
 			for args in args_sets:
 				args = tuple(args)
 				tmp = expr.func(*args)
@@ -393,6 +524,8 @@ class Grower:
 		This will likely create lots of duplicate, need to check on simplification, or at least grouping terms
 		"""
 		if expr.is_Add:
+      
+			#Aggiungi tutti i nuovi termini
 			new_terms = []
 
 			for e in expr.args:
@@ -403,6 +536,7 @@ class Grower:
 						new_mul = e.func(*cloned_args)
 						new_terms.append(new_mul)
 
+			#Per ogni termine, lo aggiungi all' addizione che si trova in testa
 			new_exprs = []
 			print(len(expr.args))
 			args_map = set(expr.args)
@@ -420,6 +554,8 @@ class Grower:
 		else:
 			return []
 
+	
+	#Questo metodo non fa solo
 	def _shrinker(self, expr):
 		"""
 		this modifies an addition, by removing one term at a time
@@ -451,10 +587,13 @@ class Grower:
 					for vs in ee:
 						if self.grow_filter == True and expr.is_Add and vs in args_map:
 							continue
+   
 						# clone current args
 						cloned_args = list(expr.args)
+      
 						# replace this term in each
 						cloned_args[i] = vs
+      
 						# append to the args_sets
 						args_sets.append(cloned_args)
 
@@ -473,22 +612,31 @@ class Grower:
 
 
 	def _add_extend(self, expr, limit_sub=False):
+     
 		new_exprs = []
+  
 		# only worry about non-atoms, cause we extend args
 		if not expr.is_Atom:
+      
 			args_sets = []
 			# however we have 2 cases here (as opposed to _var_sub)
 			# 1. extend this expression if it's an Add
+   
 			if expr.is_Add:
 				sub_terms = self.add_extend_terms
+    
 				if limit_sub:
 					sub_terms = self.add_extend_lim_terms
+     
 				print(len(expr.args))
 				args_map = set(expr.args)
+    
+				#Qui si aggiunge un termine in più, lungo una catena Add
+    			#Per ogni aggiunta sulla catena di Add, bisogna CALCOLARE COEFFICIENTE STATISTICO.
 				for term in sub_terms:
+        
 					# has_match skips extending an add with a term that is already present 
-					if self.grow_filter == True and term in args_map:
-							continue
+					if self.grow_filter == True and term in args_map: continue
 					
 					cloned_args = list(expr.args)
 					cloned_args.append(term)
@@ -496,23 +644,32 @@ class Grower:
 
 			# 2. do the recursion
 			for i,e in enumerate(expr.args):
+       
 				if not e.is_Atom:
+        
 					lim_sub = limit_sub or not (e.is_Add or e.is_Mul)
+     
 					ee = self._add_extend(e,limit_sub=lim_sub)
+     
 					if len(ee) > 0:
+         
 						# We made a substitution(s) on a variable down this branch!!
 						print(len(expr.args))
 						args_map = set(expr.args)
+
+						#fare le copie dove si sostituisce il figlio e (nella posizione i) con ogni estensione
 						for vs in ee:
-							if self.grow_filter == True and expr.is_Add and vs in args_map:
-								continue
+          
+							if self.grow_filter == True and expr.is_Add and vs in args_map: continue
+       
 							# clone current args
 							cloned_args = list(expr.args)
+       
 							# replace this term in each
 							cloned_args[i] = vs
+       
 							# append to the args_sets
 							args_sets.append(cloned_args)
-
 
 			# finally, create all of the clones at the current level of recursion
 			for args in args_sets:
@@ -526,16 +683,22 @@ class Grower:
 
 
 	def _mul_extend(self, expr, limit_sub=False):
+     
 		new_exprs = []
+  
 		# only worry about non-atoms, cause we extend args
 		if not expr.is_Atom:
+      
 			args_sets = []
+   
 			# however we have 2 cases here (as opposed to _var_sub)
 			# 1. extend this expression if it's a Mul
 			if expr.is_Mul:
 				sub_terms = self.mul_extend_terms
-				if limit_sub:
-					sub_terms = self.mul_extend_lim_terms
+    
+				if limit_sub: sub_terms = self.mul_extend_lim_terms
+
+				#Qui si aggiunge un termine in più, lungo una catena Mul
 				for term in sub_terms:
 					cloned_args = list(expr.args)
 					cloned_args.append(term)
@@ -543,20 +706,30 @@ class Grower:
 
 			# 2. do the recursion
 			for i,e in enumerate(expr.args):
+       
 				if not e.is_Atom:
+        
 					lim_sub = limit_sub or not (e.is_Add or e.is_Mul)
 					ee = self._mul_extend(e,limit_sub=lim_sub)
+     
 					if len(ee) > 0:
+         
 						# We made a substitution(s) on a variable down this branch!!
 						print(len(expr.args))
 						args_map = set(expr.args)
+
+						#fare le copie dove si sostituisce il figlio e (nella posizione i) con ogni estensione
+						#Per ogni aggiunta sulla catena di Mul, bisogna CALCOLARE COEFFICIENTE STATISTICO.
 						for vs in ee:
-							if self.grow_filter == True and expr.is_Add and vs in args_map:
-								continue
+          
+							if self.grow_filter == True and expr.is_Add and vs in args_map: continue
+       
 							# clone current args
 							cloned_args = list(expr.args)
+       
 							# replace this term in each
 							cloned_args[i] = vs
+       
 							# append to the args_sets
 							args_sets.append(cloned_args)
 
@@ -573,6 +746,7 @@ class Grower:
 
 
 
+	#MODIFICARE PER FARE IN MODO CHE SI ADATTI ALLE COPPIE (expr - statistical score)
 	def _uniquify(self,exprs):
 		## UNIQUIFY THE RESULTS
 		pass_set = set()
@@ -582,6 +756,8 @@ class Grower:
 		return list(pass_set)
 
 
+	#If c constant is present, delete it
+	#Otherwise adding it
 	def _toggle_plus_C(self, expr):
 		if expr.is_Add:
 			hasC = False
