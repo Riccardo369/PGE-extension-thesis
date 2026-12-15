@@ -2,7 +2,7 @@ name: "test_prova"
 workers: 1
 queue_size: 1024
 remote_eval: false
-max_iter: 1   #Iper parametro
+max_iter: 3   #Iper parametro
 pop_count: 3  #Iper parametro
 peek_count: 3            #X
 peek_npts: 0                #X
@@ -11,6 +11,8 @@ max_size: .inf              #X
 min_depth: 0                #X
 max_depth: 6                #X
 max_power: .inf             #X
+k: .inf                     #Iper parametro aggiunto: è il numero di modelli che vengono presi dalla scatola statistica ogni volta
+max_box_memory: .inf        #Iper parametro aggiunto: è il numero di modelli da contenere ogni volta
 zero_epsilon: 0.000001      #X
 excluded_cols: []           #X
 usable_funcs:               #X
@@ -34,7 +36,7 @@ multi_expander_params:      #
       init_level: "med"         #(FORSE) Se low: pool iniziale di candidati secchi, se med, con combinazioni semplici. Da qui decidi PG1 e PGE3 (in base al pool).
       grow_level: "med"        
       subs_level: "med"
-      shrinker: false
+      shrinker: true
       add_xtop: true
       grow_filter: false
       limiting_depth: 6

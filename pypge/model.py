@@ -8,7 +8,7 @@ from pypge import evaluate
 
 class Model:
 
-	def __init__(self, expr, xs=None, cs=None, p_id=-2, reln="unknown"):
+	def __init__(self, expr, xs=None, cs=None, p_id=-2, reln="unknown", stat_score = None):
 		# Identification please
 		self.id = -2
 		self.iter_id = -2
@@ -91,7 +91,7 @@ class Model:
 		self.inited = True
   
 		#Adding statistical_score parameter
-		self.statistical_score = None
+		self.statistical_score = stat_score
 
 
 	def __hash__(self):
@@ -101,64 +101,95 @@ class Model:
 		return cmp(self.id, other.id)
 
 
+	def fmt_num(val, spec):
+		return f"{val:{spec}}" if val is not None else "None".rjust(int(spec.split('.')[0]))
+
 	def __str__(self):
 
-		if self.pretty is None:
-			self.pretty_expr()
-
-		def fmt_num(val, spec):
-			return f"{val:{spec}}" if val is not None else "None".rjust(int(spec.split('.')[0]))
+		if self.pretty is None: self.pretty_expr()
 
 		return (
-			f"{fmt_num(self.id, '5d')}  "
-			f"{fmt_num(self.iter_id, '5d')}  "
-			f"{fmt_num(self.parent_id, '5d')}    "
-			f"{fmt_num(self.size(), '2d')}   "
-			f"{fmt_num(self.psz, '2d')}   "
-			f"{fmt_num(self.jsz, '2d')}   "
-			f"{fmt_num(self.jpsz, '2d')}  "
-			f"{fmt_num(self.score, '15.6f')}  "
-			f"{fmt_num(self.r2, '10.6f')}  "
-			f"{fmt_num(self.evar, '10.6f')}  "
-			f"{fmt_num(self.aic, '15.6f')}  "
-			f"{fmt_num(self.bic, '15.6f')}  "
-			f"{fmt_num(self.statistical_score, '15.6f')}  "
-			f"{fmt_num(self.redchi, '15.6f')} |  "
-			f"{str(self.pretty)}"  # str() garantisce che funzioni anche se non è già una stringa
+			f"{Model.fmt_num(self.id, '5d')}  "
+			f"{Model.fmt_num(self.iter_id, '5d')}  "
+			f"{Model.fmt_num(self.parent_id, '5d')}    "
+			f"{Model.fmt_num(self.size(), '2d')}   "
+			f"{Model.fmt_num(self.psz, '2d')}   "
+			f"{Model.fmt_num(self.jsz, '2d')}   "
+			f"{Model.fmt_num(self.jpsz, '2d')}  "
+			f"{Model.fmt_num(self.score, '15.6f')}  "
+			f"{Model.fmt_num(self.r2, '10.6f')}  "
+			f"{Model.fmt_num(self.evar, '10.6f')}  "
+			f"{Model.fmt_num(self.aic, '15.6f')}  "
+			f"{Model.fmt_num(self.bic, '15.6f')}  "
+			f"{Model.fmt_num(self.redchi, '15.6f')}  "
+   			f"{Model.fmt_num(self.statistical_score, '15.6f')}  |  "
+			f"{str(self.pretty)}"
 		)
 
 
 	def print_columns(self):
 		cols =  "      id    iid    pid    sz  psz  jsz  jpsz          "
-		cols += "error         r2     expld_vari          aic              bic            redchi   |      theModel"
+		cols += "error         r2     expld_vari          aic              bic            redchi        stat. score  |      theModel"
 		return cols
 
 	def print_long_columns(self):
 		cols =  "      id    iid    pid    sz  psz  jsz  jpsz          "
-		cols += "error         r2     expld_vari          aic              bic            redchi   |        "
+		cols += "error         r2     expld_vari          aic              bic            redchi        stat. score  |        "
 		cols += "I_error      I_r2    I_expld_vari        I_aic            I_bic          I_redchi        theModel"
 		return cols
 
 	def print_long(self):
-		if self.pretty is None:
-			self.pretty_expr()
-		fs = "{:5d}  {:5d}  {:5d}    {:2d}   {:2d}   {:2d}   {:2d}  {:15.6f}  {:10.6f}  {:10.6f}  {:15.6f}  {:15.6f}  {:15.6f} | {:15.6f}  {:10.6f}  {:10.6f}  {:15.6f}  {:15.6f}  {:15.6f}    {:s}"
-		return fs.format(self.id, self.iter_id, self.parent_id, self.size(), self.psz, self.jsz, self.jpsz,
-			self.score,self.r2,self.evar,self.aic,self.bic,self.redchi,
-			self.improve_score,self.improve_r2,self.improve_evar,self.improve_aic,self.improve_bic,self.improve_redchi,
-			self.pretty)
+		if self.pretty is None: self.pretty_expr()
+  
+		return (
+				f"{Model.fmt_num(self.id, '5d')}  "
+				f"{Model.fmt_num(self.iter_id, '5d')}  "
+				f"{Model.fmt_num(self.parent_id, '5d')}    "
+				f"{Model.fmt_num(self.size(), '2d')}   "
+				f"{Model.fmt_num(self.psz, '2d')}   "
+				f"{Model.fmt_num(self.jsz, '2d')}   "
+				f"{Model.fmt_num(self.jpsz, '2d')}  "
+				f"{Model.fmt_num(self.score, '15.6f')}  "
+				f"{Model.fmt_num(self.r2, '10.6f')}  "
+				f"{Model.fmt_num(self.evar, '10.6f')}  "
+				f"{Model.fmt_num(self.aic, '15.6f')}  "
+				f"{Model.fmt_num(self.bic, '15.6f')}  "
+				f"{Model.fmt_num(self.redchi, '15.6f')}  "
+				f"{Model.fmt_num(self.statistical_score, '15.6f')}  |  "
+				f"{Model.fmt_num(self.improve_score, '15.6f')}  "
+				f"{Model.fmt_num(self.improve_r2, '10.6f')}  "
+				f"{Model.fmt_num(self.improve_evar, '10.6f')}  "
+				f"{Model.fmt_num(self.improve_aic, '15.6f')}  "
+				f"{Model.fmt_num(self.improve_bic, '15.6f')}  "
+				f"{Model.fmt_num(self.improve_redchi, '15.6f')}  "
+				f"{str(self.pretty)}"
+			)
 
 	def print_csv(self):
 		if self.pretty is None:
 			self.pretty_expr()
-		fs = "{:5d},  {:5d},  {:5d},  {:2d},  {:2d},  {:2d},  {:2d},  {:15.6f},  {:10.6f},  {:10.6f},  {:15.6f},  {:15.6f},  {:15.6f},  {:s}"
-		return fs.format(self.id, self.iter_id, self.parent_id, self.size(), self.psz, self.jsz, self.jpsz,
-			self.score,self.r2,self.evar,self.aic,self.bic,self.redchi,
-			self.pretty)
+   
+		return (
+				f"{Model.fmt_num(self.id, '5d')}  "
+				f"{Model.fmt_num(self.iter_id, '5d')}  "
+				f"{Model.fmt_num(self.parent_id, '5d')}    "
+				f"{Model.fmt_num(self.size(), '2d')}   "
+				f"{Model.fmt_num(self.psz, '2d')}   "
+				f"{Model.fmt_num(self.jsz, '2d')}   "
+				f"{Model.fmt_num(self.jpsz, '2d')}  "
+				f"{Model.fmt_num(self.score, '15.6f')}  "
+				f"{Model.fmt_num(self.r2, '10.6f')}  "
+				f"{Model.fmt_num(self.evar, '10.6f')}  "
+				f"{Model.fmt_num(self.aic, '15.6f')}  "
+				f"{Model.fmt_num(self.bic, '15.6f')}  "
+				f"{Model.fmt_num(self.redchi, '15.6f')}  "
+				f"{Model.fmt_num(self.statistical_score, '15.6f')}  |  "
+				f"{str(self.pretty)}"
+		)
 
 	def print_csv_columns(self):
 		cols =  "   id,    iid,    pid,  sz, psz, jsz, jpsz,         "
-		cols += "error,        r2,       evar,          aic,             bic,          redchi,         theModel"
+		cols += "error,        r2,       evar,          aic,             bic,          redchi,      stat. score,      theModel"
 		return cols
 
 	def pretty_expr(self, float_format="%.4e"):

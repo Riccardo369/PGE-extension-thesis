@@ -1,6 +1,6 @@
 import numpy as np
 
-import NonInvertibleFunctions as nif
+from . import NonInvertibleFunctions as nif
 
 class OperationNode:
 

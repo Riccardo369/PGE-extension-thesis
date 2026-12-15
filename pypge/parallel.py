@@ -143,8 +143,9 @@ def unwrap_self_expd_model_queue(PGE):
 			modl = val[1]
 			grower = val[2]
 
+			
 
-			expdd = grower.grow(modl)
+			expdd = grower.grow(modl, PGE.X_train_dict, PGE.Y_train)
 			PGE.expd_out_queue.put( (pos, None, expdd) )
 		except Exception as e:
 			print("expd breaking!", e, "\n  ", pos, modl.expr)

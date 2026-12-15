@@ -10,6 +10,8 @@ from pypge import fitness_funcs
 from pypge import selection
 from pypge import parallel
 
+from pypge.Extension_material.Fields import StatisticalBox
+
 from pypge.timer import timewith
 
 import numpy
@@ -80,7 +82,10 @@ class PGE:
 		self.print_timing = False
 		self.log_details = False
 		self.log_dir = "./logs/"
-
+  
+		#Section for statistical box
+		self.k = float("inf")
+		self.max_box_memory = float("inf")
 
 		# --------------------
 		# --------------------
@@ -94,8 +99,10 @@ class PGE:
 		# --------------------
 		# --------------------
 		# --------------------
-
-
+  
+		self.__statistical_box = StatisticalBox(self.k, self.max_box_memory)
+		  
+    
 		# do some conversions for string params to python objects
 		self.usable_funcs = expand.map_names_to_funcs(self.usable_funcs)
 		# self.fitness_calc = fitness_funcs.get_fitness_calc(self.fitness_func)
@@ -294,10 +301,15 @@ class PGE:
 
 
 	def set_data(self, X_train, Y_train):
+
 		# set training data 
 		self.X_train = X_train
 		self.Y_train = Y_train
 		self.eval_npts = len(self.Y_train)
+  
+		if(len(self.search_vars) != len(self.X_train)): raise ValueError(f"Variables ({self.search_vars}) and vector values variables ({self.X_train}) are not the same number")
+  
+		self.X_train_dict = {k: vector for k, vector in zip(self.search_vars, self.X_train)}
 
 		# set peeking data
 		pos = numpy.random.randint(0,self.eval_npts, self.peek_npts)
@@ -566,11 +578,14 @@ class PGE:
    
 			#CHECKPOINT: la lista "to_peek" contiene contiene le expressioni da ottimizzare e valutare, filtrando quelle non valide
    
-   
-			#METTERE QUI IL TERZO CAMPO (PERCHè SI TIENE CONTO SOLO DI QUELLE FILTRATE GIà)
 
-			
-   
+ 		  	#METTERE QUI IL TERZO CAMPO (PERCHè SI TIENE CONTO SOLO DI QUELLE FILTRATE GIà)
+			print(f"{len(to_peek)} models put in statistical box")
+			to_peek = self.__statistical_box.put_new_models(to_peek)
+			print(f"{len(to_peek)} models returned by statistical box")
+
+
+
 			#START WITH CONSTANT OPTIMIZATION (+ EVALUATION)
 
 			to_eval = []
@@ -847,7 +862,7 @@ class PGE:
 	def grow_models(self, models, grower):
 		expanded = []
 		for p in models:
-			modls = grower.grow(p)
+			modls = grower.grow(p, self.X_train_dict, self.Y_train)
 			expanded.extend(modls)
 		return expanded
 
